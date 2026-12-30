@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#101820" />
+  <meta name="description" content="Bogotá Drive: explora el norte de Bogotá, conduce y completa misiones en un mundo abierto." />
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./src/styles.css" />
+  <title>Bogotá Drive</title>
+</head>
+<body>
+  <main class="game-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">BD</div>
+        <div>
+          <div class="brand-title">BOGOTÁ <span>DRIVE</span></div>
+          <div class="brand-subtitle">DISTRITO ABIERTO · TEMPORADA 01</div>
+        </div>
+      </div>
+      <div class="player-stats" aria-label="Progreso del jugador">
+        <div class="stat"><span class="stat-label">EFECTIVO</span><strong id="cashValue">$ 0</strong></div>
+        <div class="stat"><span class="stat-label">NIVEL</span><strong id="levelValue">1</strong></div>
+        <div class="stat xp-stat"><span class="stat-label">EXPERIENCIA</span><strong id="xpValue">0 / 100 XP</strong><div class="xp-track"><i id="xpBar"></i></div></div>
+      </div>
+    </header>
+
+    <section class="game-area" aria-label="Mundo abierto de Bogotá">
+      <div id="map" class="map-layer" aria-label="Mapa de Google de Bogotá"></div>
+      <canvas id="cityCanvas" class="fallback-map" aria-label="Mapa esquemático de Bogotá"></canvas>
+      <div class="map-vignette" aria-hidden="true"></div>
+
+      <div class="location-pill"><span class="live-dot"></span><span id="locationLabel">USAQUÉN, BOGOTÁ</span><span class="pill-divider"></span><span id="mapModeLabel">MAPA DE JUEGO</span></div>
+      <div class="map-status" id="mapStatus">Modo de mapa local · puedes jugar sin configurar Google Maps</div>
+
+      <aside class="mission-card" id="missionCard">
+        <div class="mission-topline"><span class="mission-tag">TRABAJO DISPONIBLE</span><span class="mission-index" id="missionIndex">01 / 04</span></div>
+        <h2 id="missionTitle">Una vuelta por el barrio</h2>
+        <p id="missionDescription">Llega al punto marcado para completar tu primera entrega.</p>
+        <div class="mission-bottom"><span id="missionDistance">Calculando destino…</span><strong id="missionReward">+$ 250</strong></div>
+      </aside>
+
+      <div class="speed-card"><div class="speed-number"><span id="speedValue">0</span><small>KM/H</small></div><div class="speed-caption">VELOCIDAD</div><div class="boost-track"><i id="boostBar"></i></div><div class="boost-label">ENERGÍA</div></div>
+
+      <div class="right-tools">
+        <button class="round-tool" id="recenterBtn" title="Centrar vehículo" aria-label="Centrar vehículo">◎</button>
+        <button class="round-tool" id="soundBtn" title="Activar o desactivar sonido" aria-label="Sonido">♫</button>
+        <button class="round-tool" id="pauseBtn" title="Pausar juego" aria-label="Pausar">Ⅱ</button>
+      </div>
+
+      <div class="control-hint" id="controlHint">W A S D / FLECHAS PARA CONDUCIR · SHIFT PARA IMPULSO</div>
+      <div class="touch-controls" id="touchControls" aria-label="Controles táctiles">
+        <div class="dpad">
+          <button data-key="up" class="touch-key up" aria-label="Avanzar">▲</button>
+          <button data-key="left" class="touch-key left" aria-label="Girar a la izquierda">◀</button>
+          <button data-key="down" class="touch-key down" aria-label="Retroceder">▼</button>
+          <button data-key="right" class="touch-key right" aria-label="Girar a la derecha">▶</button>
+        </div>
+        <button data-key="boost" class="boost-button" aria-label="Impulso">IMPULSO</button>
+      </div>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+      <section class="overlay visible" id="mainMenu" aria-label="Menú principal">
+        <div class="menu-card">
+          <div class="menu-eyebrow"><span class="live-dot"></span> BIENVENIDO A LA CAPITAL</div>
+          <h1>LA CIUDAD<br/><span>ES TUYA.</span></h1>
+          <p>Recorre Bogotá a tu ritmo. Descubre lugares, completa encargos y construye tu reputación sobre ruedas.</p>
+          <div class="menu-actions">
+            <button class="primary-button" id="startBtn">JUGAR AHORA <span>↗</span></button>
+            <button class="secondary-button" id="settingsBtn">CONFIGURAR GOOGLE MAPS</button>
+          </div>
+          <div class="menu-footer"><span>VERSIÓN 0.1.0 · PROTOTIPO JUGABLE</span><span id="saveStatus">PROGRESO LOCAL</span></div>
+        </div>
+      </section>
+
+      <section class="overlay hidden" id="pauseMenu" aria-label="Juego pausado">
+        <div class="small-modal">
+          <div class="menu-eyebrow">PAUSA</div>
+          <h2>Respira. La ciudad espera.</h2>
+          <p>Tu progreso se guarda automáticamente en este dispositivo.</p>
+          <button class="primary-button" id="resumeBtn">VOLVER AL JUEGO</button>
+          <button class="secondary-button" id="backToMenuBtn">MENÚ PRINCIPAL</button>
+        </div>
+      </section>
+
+      <section class="overlay hidden" id="settingsModal" aria-label="Configuración de Google Maps">
+        <div class="small-modal settings-modal">
+          <button class="close-button" id="closeSettingsBtn" aria-label="Cerrar">×</button>
+          <div class="menu-eyebrow">CONEXIÓN DEL MAPA</div>
+          <h2>Activa el mapa real</h2>
+          <p>Introduce una clave de Google Maps Platform. Para probar, Google ofrece una clave de demostración sin coste y con límites diarios.</p>
+          <label for="mapsKeyInput">CLAVE DE GOOGLE MAPS</label>
+          <input id="mapsKeyInput" type="password" autocomplete="off" placeholder="Pega aquí tu clave de demostración" />
+          <div class="settings-note">La clave se guarda solamente en este navegador. No la publiques en GitHub. Para una publicación pública, configura restricciones de sitio web en Google Cloud.</div>
+          <button class="primary-button" id="saveMapsKeyBtn">CONECTAR MAPA</button>
+          <button class="text-button" id="clearMapsKeyBtn">Usar mapa local en su lugar</button>
+        </div>
+      </section>
+
+      <section class="overlay hidden" id="completeModal" aria-label="Misión completada">
+        <div class="small-modal completion-modal">
+          <div class="completion-icon">✓</div>
+          <div class="menu-eyebrow">OBJETIVO COMPLETADO</div>
+          <h2 id="completeTitle">Buen recorrido.</h2>
+          <p id="completeText">Has ganado una recompensa.</p>
+          <button class="primary-button" id="nextMissionBtn">CONTINUAR</button>
+        </div>
+      </section>
+    </section>
+
+    <footer class="bottom-bar">
+      <div class="district-info"><span class="district-dot"></span><div><strong>BOGOTÁ D.C.</strong><small>COLOMBIA · MUNDO ABIERTO</small></div></div>
+      <div class="mission-progress"><span>MISIONES</span><div class="mission-pips" id="missionPips"><i class="active"></i><i></i><i></i><i></i></div><strong id="missionsDone">0 / 4</strong></div>
+      <button class="map-settings-link" id="bottomSettingsBtn">AJUSTES <span>⚙</span></button>
+    </footer>
+  </main>
+  <script type="module" src="./src/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+name: Revisar y publicar Bogotá Drive
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Comprobar archivos y JavaScript
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Revisar sintaxis de JavaScript
+        run: node --check src/game.js
+      - name: Comprobar archivos requeridos
+        run: |
+          test -f index.html
+          test -f src/styles.css
+          test -f src/game.js
+          test -f manifest.webmanifest
+          test -f sw.js
+          test -f assets/favicon.svg
+      - name: Preparar sitio para GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - name: Crear ZIP del proyecto
+        run: zip -r /tmp/bogota-drive-source.zip . -x '.git/*' 'bogota-drive-source.zip'
+      - name: Guardar ZIP como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: bogota-drive-source
+          path: /tmp/bogota-drive-source.zip
+          if-no-files-found: error
+
+  deploy:
+    name: Publicar en GitHub Pages
+    needs: check
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Publicar sitio
+        id: deployment
+        uses: actions/deploy-pages@v4
